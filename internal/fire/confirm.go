@@ -98,14 +98,17 @@ func (s *Service) Confirm(zoneID string) (LinkagePlan, error) {
 		return LinkagePlan{}, ErrNoActiveAlarm
 	}
 	plan := NewLinkagePlan(zoneID)
+	// Persist the linkage plan first; only once it is durable may a
+	// confirmation be recorded. A failed plan write must leave no
+	// confirmation behind, so the order here is load-bearing.
+	if err := s.plans.Save(zoneID, plan); err != nil {
+		return LinkagePlan{}, err
+	}
 	confirmation := Confirmation{ID: newID(), ZoneID: zoneID, AlarmID: alarmID, At: time.Now()}
 	if err := s.confirmations.Save("fire-confirmation", confirmation.ID, confirmation); err != nil {
 		return LinkagePlan{}, err
 	}
 	s.confirmed[zoneID] = confirmation.ID
-	if err := s.plans.Save(zoneID, plan); err != nil {
-		return LinkagePlan{}, err
-	}
 	if err := s.lanes.EnterFireMode(zoneID); err != nil {
 		return LinkagePlan{}, err
 	}

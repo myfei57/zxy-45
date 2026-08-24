@@ -29,7 +29,7 @@ func (c *Calibrator) Calibrate(zoneID string, slope, offset float64) (store.Cali
 		Version:   current.Version + 1,
 		UpdatedAt: time.Now(),
 	}
-	if err := c.params.Save(zoneID, current); err != nil {
+	if err := c.params.Save(zoneID, next); err != nil {
 		return store.Calibration{}, err
 	}
 	return next, nil

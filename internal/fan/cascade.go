@@ -19,13 +19,14 @@ func NewCascade(ctrl *Controller, a *audit.Service) *Cascade {
 }
 
 // Run starts each fan in order. A failure on one fan does not stop the rest;
-// it returns the number of fans started and any error from the last step.
+// the faulty fan is skipped and the cascade continues with the remaining fans.
+// It returns the number of fans successfully started.
 func (cs *Cascade) Run(fanIDs []string) (int, error) {
 	started := 0
 	for _, id := range fanIDs {
 		if err := cs.ctrl.Start(id); err != nil {
 			_, _ = cs.audit.Record(audit.SourceFan, "", "cascade-skip", id)
-			return started, err
+			continue
 		}
 		started++
 	}

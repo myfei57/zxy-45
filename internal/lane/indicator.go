@@ -79,6 +79,9 @@ func (c *Controller) SetState(zoneID, state string) (Indicator, error) {
 // EmergencySequence blocks the incident zone first and only then releases the
 // other zones, so traffic never enters a lane that is about to close.
 func (c *Controller) EmergencySequence(blockedZoneID string) error {
+	if _, err := c.SetState(blockedZoneID, StateRed); err != nil {
+		return err
+	}
 	others, err := c.otherZones(blockedZoneID)
 	if err != nil {
 		return err
@@ -87,9 +90,6 @@ func (c *Controller) EmergencySequence(blockedZoneID string) error {
 		if _, err := c.SetState(zoneID, StateGreen); err != nil {
 			return err
 		}
-	}
-	if _, err := c.SetState(blockedZoneID, StateRed); err != nil {
-		return err
 	}
 	return nil
 }
